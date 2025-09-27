@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- Google Fonts -->
+    <link href="https://fonts.css.network/css2?family=Noto+Sans+SC:wght@400;700&family=Poppins:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <!-- tsParticles CDN -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/tsparticles/3.1.0/tsparticles.bundle.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生日倒计时</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdn.bytedance.com/npm/font-awesome@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --card-bg: rgba(255,255,255,0.22);
+            --card-shadow: 0 4px 32px rgba(0,0,0,0.12), 0 0 0 2px rgba(255,255,255,0.25) inset, 0 1.5px 8px 0 rgba(255,255,255,0.18) inset;
+            --text-color: #333;
+            --highlight: #2575fc;
+            --gradient: linear-gradient(120deg, #6a11cb 0%, #2575fc 100%);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --card-bg: rgba(30,30,40,0.32);
+                --card-shadow: 0 4px 32px rgba(0,0,0,0.32), 0 0 0 2px rgba(255,255,255,0.12) inset, 0 1.5px 8px 0 rgba(0,0,0,0.18) inset;
+                --text-color: #e0e0e0;
+                --highlight: #6a11cb;
+                --gradient: linear-gradient(120deg, #23243a 0%, #2575fc 100%);
+            }
+        }
+        body.dark-mode {
+            --card-bg: rgba(30,30,40,0.32);
+            --card-shadow: 0 4px 32px rgba(0,0,0,0.32), 0 0 0 2px rgba(255,255,255,0.12) inset, 0 1.5px 8px 0 rgba(0,0,0,0.18) inset;
+            --text-color: #e0e0e0;
+            --highlight: #6a11cb;
+            --gradient: linear-gradient(120deg, #23243a 0%, #2575fc 100%);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Noto Sans SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 背景图片与模糊效果 */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(3px);
+            position: absolute;
+            left: 0;
+            top: 0;
+            animation: bgZoom 30s ease-in-out infinite alternate;
+        }
+
+        .bg-gradient {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(120deg, #6a11cb 0%, #2575fc 100%);
+            opacity: 0.45;
+            mix-blend-mode: screen;
+            animation: gradientMove 18s linear infinite alternate;
+        }
+
+        @keyframes bgZoom {
+            0% { transform: scale(1) }
+            100% { transform: scale(1.08) }
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+        
+        
+        .bg-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(3px); /* 轻微模糊效果 */
+        }
+        
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px) saturate(180%);
+            -webkit-backdrop-filter: blur(12px) saturate(180%);
+            border: 1.5px solid rgba(255,255,255,0.35);
+                        font-family: 'Playfair Display', 'Noto Sans SC', cursive;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 15px;
+            color: #2575fc;
+        }
+        
+        .age-info {
+            font-size: 22px;
+            margin: 25px 0;
+            color: #6a11cb;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        
+        .highlight {
+            color: #ff4757;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+        
+        .countdown {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            flex-wrap: nowrap;
+            padding-bottom: 10px;
+        }
+        
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 70px;
+            flex: 1;
+        }
+        
+        .time-value {
+            font-size: 40px;
+            font-weight: 900;
+            padding: 18px 8px;
+            margin-bottom: 8px;
+            width: 100%;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.65) 70%, rgba(224,224,224,0.45) 100%);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.13), 0 1px 0 #ccc inset;
+            perspective: 180px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 2px solid #eaeaea;
+            border-bottom: 2px solid #eaeaea;
+            letter-spacing: 2px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+    /* 数字分割线已移除 */
+    /* 翻牌动画已移除，数字静态切换 */
+        
+        
+        .days .time-value { color: #6a11cb; }
+        .hours .time-value { color: #2575fc; }
+        .minutes .time-value { color: #2ed573; }
+        .seconds .time-value { color: #ffa502; }
+        
+        .time-label {
+            font-size: 14px;
+            color: #555;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .message {
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.9) 0%, rgba(255, 107, 129, 0.9) 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            display: none;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .birthday-emoji {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+        
+        .birthday-message {
+            font-size: 26px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .birthday-submessage {
+            font-size: 18px;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+        
+        .info {
+            color: #555;
+            font-size: 14px;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+        
+        /* 动画效果 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .celebrate {
+            animation: pulse 0.5s ease infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 1s ease forwards;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .card {
+                padding: 20px 15px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .age-info {
+                font-size: 18px;
+                margin: 15px 0;
+            }
+            
+            .time-value {
+                font-size: 28px;
+                padding: 10px 5px;
+            }
+            
+            .time-label {
+                font-size: 12px;
+            }
+            
+            .birthday-message {
+                font-size: 22px;
+            }
+            
+            .countdown {
+                margin: 20px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载提示蒙层 -->
+    <div id="loadingMask" style="position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgba(255,255,255,0.85);z-index:3000;display:flex;align-items:center;justify-content:center;font-size:22px;color:#2575fc;font-family:'Poppins',sans-serif;">
+        <span><i class="fas fa-spinner fa-spin"></i> 页面加载中...</span>
+    </div>
+    <!-- 许愿弹窗和星星区域 -->
+    <button id="wishOpenBtn" style="position:fixed;top:24px;left:32px;z-index:1000;padding:8px 18px;border-radius:18px;border:none;background:rgba(255,255,255,0.5);backdrop-filter:blur(4px);font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);">🎈 许个愿望</button>
+    <div id="wishModal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);z-index:2000;align-items:center;justify-content:center;">
+        <div style="background:rgba(255,255,255,0.95);border-radius:18px;padding:32px 24px;box-shadow:0 8px 32px rgba(0,0,0,0.18);max-width:320px;width:90vw;text-align:center;">
+            <h2 style="font-family:'Playfair Display',cursive;font-size:22px;color:#6a11cb;margin-bottom:18px;">许下你的生日愿望</h2>
+            <div style="font-size:16px;color:#333;margin-bottom:18px;">请在心里默念你的愿望，然后点击下方按钮。</div>
+            <button id="wishBtn" style="padding:8px 18px;border-radius:12px;border:none;background:#6a11cb;color:#fff;font-size:16px;cursor:pointer;">默念完毕</button>
+        </div>
+    </div>
+    <div id="starArea" style="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2001;"></div>
+    <!-- 生日歌音频控件（默认静音） -->
+    <audio id="birthdayMusic" src="./birthday.mp3" loop preload="auto" style="display:none"></audio>
+    <button id="musicBtn" style="position:fixed;top:24px;right:32px;z-index:1000;padding:8px 18px;border-radius:18px;border:none;background:rgba(255,255,255,0.5);backdrop-filter:blur(4px);font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:none;">🎵 播放生日歌</button>
+    <div id="balloonArea" style="position:fixed;left:0;bottom:0;width:100vw;height:100vh;pointer-events:none;z-index:999;"></div>
+    <!-- 暗黑模式按钮已移除 -->
+    <!-- 背景图片 -->
+    <div class="background">
+        <div id="tsparticles" style="position:absolute;left:0;top:0;width:100vw;height:100vh;z-index:0;"></div>
+    <img class="bg-image" src="./bg.webp" alt="背景图">
+    <div class="bg-gradient"></div>
+    <div class="bg-overlay"></div>
+    </div>
+    
+    <div class="container" id="mainContent" style="display:none;">
+        <div class="card fade-in">
+            <h1><i class="fas fa-birthday-cake"></i> 生日倒计时</h1>
+            <div class="age-info">
+                距离 <span class="highlight" id="person-name"></span> 的 
+                <span class="highlight" id="next-age"></span> 岁生日还有
+            </div>
+            <div class="countdown">
+                <div class="time-unit days">
+                    <div class="time-value" id="days">X</div>
+                    <div class="time-label">天</div>
+                </div>
+                <div class="time-unit hours">
+                    <div class="time-value" id="hours">X</div>
+                    <div class="time-label">时</div>
+                </div>
+                <div class="time-unit minutes">
+                    <div class="time-value" id="minutes">X</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-unit seconds">
+                    <div class="time-value" id="seconds">X</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+            <div class="info" id="birthday-info">
+                <i class="fas fa-info-circle"></i> 生日日期: <span id="birthday-date"></span>
+            </div>
+        </div>
+        
+        <div class="message" id="birthday-message">
+            <div class="birthday-emoji">🎉🎂🎁</div>
+            <div class="birthday-message">生日快乐！</div>
+            <div class="birthday-submessage" id="random-blessing">祝福 <span id="current-age"></span> 岁生日快乐！<br>愿你的每一天都充满阳光与欢笑！</div>
+        </div>
+    </div>
+
+    <script>
+    // 点击特效：仅生日当天出现 emoji
+    document.body.addEventListener('click', function(e) {
+        // 判断是否生日当天
+        const now = new Date();
+        const birthDate = new Date(config.birthday);
+        let icons;
+        if (now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
+            icons = ['🎂', '🎁'];
+        } else {
+            icons = ['❤️', '⭐'];
+        }
+        // 彩带数量更多，emoji数量不变
+        const total = 20; // 总特效数量
+        const ribbonRatio = 0.7; // 彩带比例
+        for (let i = 0; i < total; i++) {
+            let el;
+            // 前70%为彩带，后30%为emoji
+            if (i < total * ribbonRatio) {
+                el = document.createElement('div');
+                el.style.width = '8px';
+                el.style.height = '18px';
+                el.style.background = `hsl(${Math.random()*360},80%,60%)`;
+                el.style.borderRadius = '3px';
+            } else {
+                el = document.createElement('span');
+                el.textContent = icons[Math.floor(Math.random()*icons.length)];
+                el.style.fontSize = (24 + Math.random()*16) + 'px';
+            }
+            el.style.position = 'fixed';
+            el.style.left = e.clientX + 'px';
+            el.style.top = e.clientY + 'px';
+            el.style.opacity = '0.7';
+            el.style.pointerEvents = 'none';
+            el.style.zIndex = 9999;
+            el.style.transform = `rotate(${Math.random()*360}deg)`;
+            document.body.appendChild(el);
+            const x = (Math.random()-0.5)*200;
+            const y = -Math.random()*200-100;
+            el.animate([
+                { transform: el.style.transform, top: el.style.top, left: el.style.left, opacity: 0.7 },
+                { transform: `rotate(${Math.random()*360}deg)`, top: (e.clientY + y) + 'px', left: (e.clientX + x) + 'px', opacity: 0 }
+            ], {
+                duration: 1200 + Math.random()*600,
+                easing: 'ease-out',
+                fill: 'forwards'
+            });
+            setTimeout(() => el.remove(), 1500);
+        }
+    });
+    // 许愿互动
+    function showWishModal() {
+        document.getElementById('wishModal').style.display = 'flex';
+    }
+    function hideWishModal() {
+        document.getElementById('wishModal').style.display = 'none';
+    }
+    // 许愿星星功能已移除
+    // 许愿按钮事件
+    document.getElementById('wishBtn').onclick = function() {
+        hideWishModal();
+        document.getElementById('wishOpenBtn').style.display = 'none';
+        sessionStorage.setItem('wishedToday', '1');
+        createFloatingStar();
+    };
+    // 许愿星星动画并漂浮
+    function createFloatingStar() {
+        const star = document.createElement('div');
+        star.textContent = '⭐';
+        star.style.position = 'fixed';
+        star.style.left = (window.innerWidth/2-16+Math.random()*60-30)+'px';
+        star.style.top = (window.innerHeight-80)+'px';
+        star.style.fontSize = '38px';
+        star.style.opacity = '0.95';
+        star.style.transition = 'transform 0.2s';
+        star.style.zIndex = 2002;
+        star.style.pointerEvents = 'none';
+        document.body.appendChild(star);
+        // 飘到顶部动画
+        const targetY = 32 + Math.random()*24;
+        const targetX = window.innerWidth/2-16+Math.random()*120-60;
+        // 用 requestAnimationFrame 实现平滑飘到顶部，动画结束后直接设置样式
+        let start = null;
+        const startY = window.innerHeight-80;
+        const startX = parseFloat(star.style.left);
+        const dy = targetY - startY;
+        const dx = targetX - startX;
+        const duration = 2200+Math.random()*600;
+        function animateStar(ts) {
+            if(!start) start = ts;
+            let progress = Math.min((ts-start)/duration, 1);
+            let curY = startY + dy*progress;
+            let curX = startX + dx*progress;
+            star.style.top = curY+'px';
+            star.style.left = curX+'px';
+            star.style.transform = `scale(${1+0.2*progress})`;
+            if(progress < 1) {
+                requestAnimationFrame(animateStar);
+            } else {
+                star.style.top = targetY+'px';
+                star.style.left = targetX+'px';
+                star.style.transform = 'scale(1.2)';
+                enableStarSensorFloat(star);
+            }
+        }
+        requestAnimationFrame(animateStar);
+    }
+
+    // 传感器控制星星漂浮
+    function enableStarSensorFloat(star) {
+        let x = parseFloat(star.style.left);
+        let y = parseFloat(star.style.top);
+        let targetX = x, targetY = y;
+        let vx = 0, vy = 0;
+        let inertiaX = 0;
+        let inertiaY = 0;
+        // 平滑漂浮动画
+        function animate() {
+            inertiaX += (targetX - x) * 0.04;
+            inertiaY += (targetY - y) * 0.04;
+            inertiaX *= 0.92; // 增加惯性阻尼
+            inertiaY *= 0.92;
+            x += inertiaX;
+            y += inertiaY;
+            // 限制在顶部区域
+            x = Math.max(0, Math.min(window.innerWidth-48, x));
+            y = Math.max(0, Math.min(window.innerHeight-48, y));
+            star.style.left = x+'px';
+            star.style.top = y+'px';
+            requestAnimationFrame(animate);
+        }
+        animate();
+        // 陀螺仪/加速度漂浮目标
+        function handleMotion(event) {
+            let ax = event.accelerationIncludingGravity?.x || 0;
+            let ay = event.accelerationIncludingGravity?.y || 0;
+            // 手机横竖屏适配
+            if(window.innerWidth < window.innerHeight) {
+                targetX += ax*2.5;
+                targetY -= ay*2.5;
+            } else {
+                targetX += ay*2.5;
+                targetY += ax*2.5;
+            }
+            // 限制目标点
+            targetX = Math.max(0, Math.min(window.innerWidth-48, targetX));
+            targetY = Math.max(0, Math.min(window.innerHeight-48, targetY));
+        }
+        if(window.DeviceMotionEvent) {
+            window.addEventListener('devicemotion', handleMotion);
+        }
+    }
+    // 生日当天弹出许愿框
+    function checkWishModal() {
+        const now = new Date();
+        const birthDate = new Date(config.birthday);
+        const wished = sessionStorage.getItem('wishedToday');
+        if(now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
+            if(wished === '1') {
+                document.getElementById('wishOpenBtn').style.display = 'none';
+                hideWishModal();
+            } else {
+                document.getElementById('wishOpenBtn').style.display = 'block';
+            }
+        } else {
+            document.getElementById('wishOpenBtn').style.display = 'none';
+            hideWishModal();
+            sessionStorage.removeItem('wishedToday');
+        }
+    }
+    document.getElementById('wishOpenBtn').onclick = showWishModal;
+    // 页面加载时显示已许愿的星星
+    window.addEventListener('DOMContentLoaded', function() {
+        checkWishModal();
+        // 生日当天且没有许愿按钮时自动显示漂浮星星
+        const now = new Date();
+        const birthDate = new Date(config.birthday);
+        if(now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
+            const wishBtnVisible = document.getElementById('wishOpenBtn').style.display !== 'none';
+            if(!wishBtnVisible) {
+                createFloatingStar();
+            }
+        }
+    });
+    // 生日当天彩蛋动画
+    function launchBirthdayEasterEgg() {
+        // 气球升空动画（减少数量）
+        for(let i=0;i<5;i++) {
+            setTimeout(()=>{
+                createBalloon();
+            }, i*400);
+        }
+        // 顶部彩带炮
+        for(let i=0;i<18;i++) {
+            setTimeout(()=>{
+                createConfettiTop();
+            }, i*120);
+        }
+        // 自动播放生日歌（只触发一次，用户手动暂停后不再自动播放）
+        document.getElementById('musicBtn').style.display = 'block';
+        if (!window._birthdayMusicAutoPlayed) {
+            window._birthdayMusicAutoPlayed = true;
+            setTimeout(() => {
+                music.play().then(() => {
+                    musicPlaying = true;
+                    musicBtn.textContent = '🔇 停止生日歌';
+                }).catch(() => {
+                    // 需要用户交互
+                    document.body.addEventListener('click', function handler() {
+                        music.play();
+                        musicPlaying = true;
+                        musicBtn.textContent = '🔇 停止生日歌';
+                        document.body.removeEventListener('click', handler);
+                    });
+                });
+            }, 600);
+        }
+    }
+
+    function createBalloon() {
+        const colors = ['#ffb6c1','#a3d8f4','#ffe066','#b8e994','#f6e58d','#f9ca24','#6a89cc'];
+        const balloon = document.createElement('div');
+        balloon.style.position = 'absolute';
+        balloon.style.left = Math.random()*90+5+'vw';
+        balloon.style.bottom = '-80px';
+        balloon.style.width = '44px';
+        balloon.style.height = '58px';
+        balloon.style.borderRadius = '50% 50% 48% 48%/60% 60% 40% 40%';
+        balloon.style.background = colors[Math.floor(Math.random()*colors.length)];
+        balloon.style.boxShadow = '0 8px 24px rgba(0,0,0,0.10), 0 0 18px 2px rgba(255,255,255,0.18) inset';
+        balloon.style.zIndex = 999;
+        balloon.style.opacity = '0.88';
+        balloon.style.pointerEvents = 'none';
+        balloon.style.transition = 'transform 0.2s';
+        balloon.innerHTML = '<div style="width:6px;height:22px;background:#bbb;margin:0 auto;margin-top:54px;border-radius:3px;"></div>'+
+            '<div style="position:absolute;left:10px;top:10px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.25);"></div>';
+        document.getElementById('balloonArea').appendChild(balloon);
+        // 动画
+        const duration = 3400+Math.random()*1200;
+        balloon.animate([
+            { transform: 'translateY(0) scale(1)' },
+            { transform: 'translateY(-80vh) scale(1.09)' }
+        ], {
+            duration,
+            easing: 'cubic-bezier(.42,0,.58,1)',
+            fill: 'forwards'
+        });
+        setTimeout(()=>balloon.remove(), duration+400);
+    }
+
+    function createConfettiTop() {
+        const colors = ['#ffb6c1','#a3d8f4','#ffe066','#b8e994','#f6e58d','#f9ca24','#6a89cc'];
+        const confetti = document.createElement('div');
+        confetti.style.position = 'absolute';
+        confetti.style.left = Math.random()*98+1+'vw';
+        confetti.style.top = '-18px';
+        confetti.style.width = '6px';
+        confetti.style.height = '32px';
+        confetti.style.background = colors[Math.floor(Math.random()*colors.length)];
+        confetti.style.borderRadius = '3px';
+        confetti.style.opacity = '0.7';
+        confetti.style.zIndex = 999;
+        confetti.style.pointerEvents = 'none';
+        document.getElementById('balloonArea').appendChild(confetti);
+        // 动画
+        const x = (Math.random()-0.5)*80;
+        const y = 60+Math.random()*120;
+        confetti.animate([
+            { transform: 'translateY(0) translateX(0)' },
+            { transform: `translateY(${y}px) translateX(${x}px)` }
+        ], {
+            duration: 1200+Math.random()*800,
+            easing: 'ease-out',
+            fill: 'forwards'
+        });
+        setTimeout(()=>confetti.remove(), 1800);
+    }
+
+    // 生日歌播放与静音
+    const musicBtn = document.getElementById('musicBtn');
+    const music = document.getElementById('birthdayMusic');
+    let musicPlaying = false;
+    musicBtn.onclick = function() {
+        if(musicPlaying) {
+            music.pause();
+            musicPlaying = false;
+            musicBtn.textContent = '🎵 播放生日歌';
+        } else {
+            music.play();
+            musicPlaying = true;
+            musicBtn.textContent = '🔇 停止生日歌';
+        }
+    };
+    // 直接切换数字，无动画
+    function flipNumber(id, newValue) {
+        const el = document.getElementById(id);
+        el.textContent = newValue;
+    }
+    // 暗黑模式相关JS已移除
+    // 粒子背景配置
+    window.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const birthDate = new Date(config.birthday);
+        let isBirthday = now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
+        let options;
+        if (isBirthday) {
+            // 生日当天彩色星星和气球
+            options = {
+                particles: {
+                    number: { value: 60 },
+                    shape: {
+                        type: ["star", "circle"],
+                    },
+                    color: { value: ["#ff4757", "#6a11cb", "#2575fc", "#ffa502", "#2ed573"] },
+                    size: { value: 12, random: { enable: true, minimumValue: 6 } },
+                    opacity: { value: 0.7 },
+                    move: { enable: true, speed: 2, direction: "top", outModes: { default: "out" } }
+                },
+                background: { color: "transparent" },
+                fullScreen: { enable: false }
+            };
+        } else {
+            // 普通日白色粒子
+            options = {
+                particles: {
+                    number: { value: 40 },
+                    shape: { type: "circle" },
+                    color: { value: "#fff" },
+                    size: { value: 6, random: { enable: true, minimumValue: 3 } },
+                    opacity: { value: 0.4 },
+                    move: { enable: true, speed: 1.2, direction: "none", outModes: { default: "out" } }
+                },
+                background: { color: "transparent" },
+                fullScreen: { enable: false }
+            };
+        }
+        tsParticles.load("tsparticles", options);
+    });
+        // 配置信息 - 填写名字、生日和目标时间（小时、分钟）
+        const config = {
+            name: "蒋家豪",
+            birthday: "2009-01-02", // 格式: YYYY-MM-DD
+            targetHour: 0, // 目标小时，默认0点
+            targetMinute: 0 // 目标分钟，默认0分
+        };
+        // 检查URL参数debug=1，设置生日为当天
+        function getQueryParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+        if (getQueryParam('debug') === '1') {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            config.birthday = `${yyyy}-${mm}-${dd}`;
+        }
+        // 如果有age参数，则优先使用该年龄
+        let urlAge = getQueryParam('age');
+        if (urlAge && !isNaN(urlAge)) {
+            urlAge = parseInt(urlAge);
+        }
+
+        // 计算年龄
+        function getAge(birthday, refDate) {
+            const birth = new Date(birthday);
+            let age = refDate.getFullYear() - birth.getFullYear();
+            const m = refDate.getMonth() - birth.getMonth();
+            if (m < 0 || (m === 0 && refDate.getDate() < birth.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        // 计算下一个生日年龄
+        function getNextAge(birthday, refDate) {
+            const birth = new Date(birthday);
+            let age = getAge(birthday, refDate);
+            // 如果还没到生日，则下一个年龄是 age+1，否则就是 age
+            const nextBirthday = new Date(refDate.getFullYear(), birth.getMonth(), birth.getDate());
+            if (refDate < nextBirthday) {
+                return age + 1;
+            } else {
+                return age + 1;
+            }
+        }
+
+        // 格式化生日日期
+        function formatBirthday(birthday) {
+            const birth = new Date(birthday);
+            return birth.getFullYear() + '年' + (birth.getMonth() + 1) + '月' + birth.getDate() + '日';
+        }
+
+        // 初始化页面
+        window.onload = function() {
+            // 异步加载粒子动画和音频资源
+            function loadParticlesAsync(callback) {
+                setTimeout(function() {
+                    const now = new Date();
+                    const birthDate = new Date(config.birthday);
+                    let isBirthday = now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
+                    let options;
+                    if (isBirthday) {
+                        options = {
+                            particles: {
+                                number: { value: 60 },
+                                shape: { type: ["star", "circle"] },
+                                color: { value: ["#ff4757", "6a11cb", "#2575fc", "#ffa502", "#2ed573"] },
+                                size: { value: 12, random: { enable: true, minimumValue: 6 } },
+                                opacity: { value: 0.7 },
+                                move: { enable: true, speed: 2, direction: "top", outModes: { default: "out" } }
+                            },
+                            background: { color: "transparent" },
+                            fullScreen: { enable: false }
+                        };
+                    } else {
+                        options = {
+                            particles: {
+                                number: { value: 40 },
+                                shape: { type: "circle" },
+                                color: { value: "#fff" },
+                                size: { value: 6, random: { enable: true, minimumValue: 3 } },
+                                opacity: { value: 0.4 },
+                                move: { enable: true, speed: 1.2, direction: "none", outModes: { default: "out" } }
+                            },
+                            background: { color: "transparent" },
+                            fullScreen: { enable: false }
+                        };
+                    }
+                    tsParticles.load("tsparticles", options).then(callback);
+                }, 300); // 延迟加载粒子动画
+            }
+            function loadAudioAsync(callback) {
+                setTimeout(function() {
+                    music.load();
+                    callback && callback();
+                }, 200); // 延迟加载音频
+            }
+            // 加载主内容
+            function showMainContent() {
+                document.getElementById('loadingMask').style.display = 'none';
+                document.getElementById('mainContent').style.display = '';
+            }
+            // 初始化页面内容
+            document.getElementById('person-name').textContent = config.name;
+            document.getElementById('birthday-date').textContent = formatBirthday(config.birthday);
+            // 异步加载资源，全部完成后显示主内容
+            let loadedCount = 0;
+            function resourceLoaded() {
+                loadedCount++;
+                if (loadedCount >= 2) {
+                    showMainContent();
+                }
+            }
+            loadParticlesAsync(resourceLoaded);
+            loadAudioAsync(resourceLoaded);
+            // 倒计时与动画初始化
+            function updateCountdown() {
+                const now = new Date();
+                const birthDate = new Date(config.birthday);
+                if (isBirthdayToday(now, birthDate)) {
+                    launchBirthdayEasterEgg();
+                } else {
+                    document.getElementById('balloonArea').innerHTML = '';
+                    document.getElementById('musicBtn').style.display = 'none';
+                    music.pause();
+                    musicPlaying = false;
+                    musicBtn.textContent = '🎵 播放生日歌';
+                }
+                const currentYear = now.getFullYear();
+                let nextBirthday = new Date(currentYear, birthDate.getMonth(), birthDate.getDate(), config.targetHour || 0, config.targetMinute || 0, 0, 0);
+                let nextAge = urlAge ? urlAge : getNextAge(config.birthday, now);
+                if (now > nextBirthday) {
+                    nextBirthday = new Date(currentYear + 1, birthDate.getMonth(), birthDate.getDate(), config.targetHour || 0, config.targetMinute || 0, 0, 0);
+                }
+                const timeDiff = nextBirthday - now;
+                if (isBirthdayToday(now, birthDate)) {
+                    showBirthdayMessage(urlAge ? urlAge : getAge(config.birthday, now) + 1);
+                    document.querySelector('.card').style.display = 'none';
+                    return;
+                }
+                const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+                flipNumber('days', days);
+                flipNumber('hours', hours.toString().padStart(2, '0'));
+                flipNumber('minutes', minutes.toString().padStart(2, '0'));
+                flipNumber('seconds', seconds.toString().padStart(2, '0'));
+                document.getElementById('next-age').textContent = nextAge;
+                document.getElementById('birthday-message').style.display = 'none';
+                document.querySelector('.countdown').style.display = 'flex';
+                document.querySelector('.age-info').style.display = 'block';
+            }
+            function isBirthdayToday(now, birthDate) {
+                return now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
+            }
+            const blessings = [
+                '愿你健康快乐，梦想成真！',
+                '新的一岁，愿你幸福常伴！',
+                '生日快乐，天天开心！',
+                '愿你前程似锦，心想事成！',
+                '愿你笑口常开，万事如意！',
+                '愿你拥有美好的一切！',
+                '愿你生活甜美，学业进步！',
+                '愿你被世界温柔以待！',
+                '愿你收获满满，快乐成长！',
+                '愿你每一天都闪闪发光！',
+                '愿你心想事成，步步高升！',
+                '愿你快乐无忧，幸福常在！',
+                '愿你勇敢追梦，未来可期！',
+                '愿你笑容灿烂，温暖如春！',
+                '愿你好运连连，幸福满满！',
+                '愿你健康平安，幸福美满！',
+                '愿你生活精彩，梦想成真！',
+                '愿你青春永驻，活力无限！',
+                '愿你收获友谊，收获爱！',
+                '愿你每一天都充满希望！'
+            ];
+            function showBirthdayMessage(age) {
+                document.getElementById('birthday-message').style.display = 'block';
+                document.querySelector('.countdown').style.display = 'none';
+                document.querySelector('.age-info').style.display = 'none';
+                document.getElementById('current-age').textContent = age;
+                document.querySelector('.birthday-message').classList.add('celebrate');
+                document.querySelector('.birthday-emoji').textContent = '🎉🎂🎁';
+                if (!document.getElementById('random-blessing').innerHTML) {
+                    setRandomBlessing(age);
+                }
+                document.body.onclick = function() {
+                    if (document.getElementById('birthday-message').style.display === 'block') {
+                        setRandomBlessing(age);
+                    }
+                };
+            }
+            function setRandomBlessing(age) {
+                const randomText = blessings[Math.floor(Math.random() * blessings.length)];
+                document.getElementById('random-blessing').innerHTML = `祝福 <span id="current-age">${age}</span> 岁生日快乐！<br>${randomText}`;
+            }
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            // 许愿弹窗、星星等交互也延迟到页面加载后
+            checkWishModal();
+            const birthDate2 = new Date(config.birthday);
+            if(now.getMonth() === birthDate2.getMonth() && now.getDate() === birthDate2.getDate()) {
+                const wishBtnVisible = document.getElementById('wishOpenBtn').style.display !== 'none';
+                if(!wishBtnVisible) {
+                    createFloatingStar();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
