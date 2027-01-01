@@ -428,26 +428,6 @@
         }
 
         /* 吹蜡烛 */
-        #candleBtn {
-            position: fixed;
-            left: 50%;
-            bottom: 54px;
-            transform: translateX(-50%);
-            z-index: 1000;
-            display: none;
-            padding: 7px 16px;
-            border-radius: 16px;
-            border: none;
-            background: rgba(255, 255, 255, 0.55);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            font-size: 13px;
-            color: #4a3f7a;
-            cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            font-family: inherit;
-            white-space: nowrap;
-        }
         #candleOverlay {
             position: fixed;
             left: 0;
@@ -679,7 +659,6 @@
         </div>
     </div>
     <div id="lifeCalTip"></div>
-    <button id="candleBtn">🎂 吹蜡烛</button>
     <div id="candleOverlay">
         <div class="candle-card">
             <div class="candle-title">许个愿，吹蜡烛</div>
@@ -811,12 +790,20 @@
         document.getElementById('wishModal').style.display = 'none';
     }
     // 许愿星星功能已移除
-    // 许愿按钮事件
-    document.getElementById('wishBtn').onclick = function() {
-        hideWishModal();
+    // 许愿流程：先默念，再吹蜡烛，吹灭后确认才算许愿完成
+    function finishWish() {
         document.getElementById('wishOpenBtn').style.display = 'none';
         sessionStorage.setItem('wishedToday', '1');
         createFloatingStar();
+    }
+    window.__finishWish = finishWish;
+    document.getElementById('wishBtn').onclick = function() {
+        hideWishModal();
+        if (window.__openCandles) {
+            window.__openCandles();
+        } else {
+            finishWish();
+        }
     };
     // 许愿星星：从底部升到顶部，之后随手机倾斜缓慢漂浮
     function createFloatingStar() {
@@ -1312,10 +1299,9 @@
                     }
                     hideFinalCountdown();
                     nextDelay = 1000;
-                    if (window.__setCandleVisible) window.__setCandleVisible(true);
                 } else {
                     easterEggStarted = false;
-                    if (window.__setCandleVisible) window.__setCandleVisible(false);
+                    if (window.__closeCandles) window.__closeCandles();
                     document.getElementById('balloonArea').innerHTML = '';
                     const pc = document.getElementById('popCounter');
                     if (pc) pc.remove();
@@ -1728,11 +1714,10 @@
         var cake = document.getElementById('cake');
         var sub = document.getElementById('candleSub');
         var result = document.getElementById('candleResult');
-        var openBtn = document.getElementById('candleBtn');
         var closeBtn = document.getElementById('candleClose');
-        if (!overlay || !cake || !openBtn) return;
+        if (!overlay || !cake) return;
 
-        var opened = false, blown = false;
+        var opened = false, blown = false, fromWish = false;
         var stream = null, audioCtx = null, micTimer = null;
         var holdTimer = null;
 
@@ -1754,6 +1739,7 @@
             cake.classList.add('out');
             result.style.display = 'block';
             sub.textContent = '蜡烛吹灭啦';
+            if (fromWish) closeBtn.textContent = '收下愿望';
             stopMic();
         }
 
@@ -1804,10 +1790,12 @@
             });
         }
 
-        function open() {
+        function open(mode) {
             if (opened) return;
             opened = true;
             blown = false;
+            fromWish = !!mode;
+            closeBtn.textContent = '关闭';
             cake.classList.remove('out');
             result.style.display = 'none';
             sub.textContent = '对着手机吹口气，也可以长按蛋糕';
@@ -1821,9 +1809,12 @@
             if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
             stopMic();
             overlay.style.display = 'none';
+            // 从许愿流程进来的：吹灭后再关闭，才算许愿完成
+            if (fromWish && blown && window.__finishWish) window.__finishWish();
+            fromWish = false;
+            closeBtn.textContent = '关闭';
         }
 
-        openBtn.onclick = open;
         closeBtn.onclick = close;
         overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
         document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
@@ -1843,10 +1834,12 @@
         cake.addEventListener('pointerleave', cancelHold);
         cake.addEventListener('pointercancel', cancelHold);
 
-        // 生日当天显示入口
-        window.__setCandleVisible = function(visible) {
-            openBtn.style.display = visible ? 'block' : 'none';
-            if (!visible) close();
+        // 供许愿流程调用；离开生日时强制关闭，不触发许愿完成
+        window.__openCandles = function() { open(true); };
+        window.__closeCandles = function() {
+            if (!opened) return;
+            fromWish = false;
+            close();
         };
     })();
 
