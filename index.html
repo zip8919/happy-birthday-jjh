@@ -262,48 +262,6 @@
             animation: fadeIn 1s ease forwards;
         }
         
-        /* 许愿气泡：半透明球形气泡，替代原来的星星 emoji */
-        .wish-bubble {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: 54px;
-            height: 54px;
-            border-radius: 50%;
-            z-index: 2002;
-            pointer-events: none;
-            opacity: 0;
-            will-change: transform, opacity;
-            background:
-                radial-gradient(circle at 34% 30%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.55) 13%, rgba(255,255,255,0.10) 32%, rgba(186,224,255,0.12) 56%, rgba(255,255,255,0.04) 72%, rgba(255,255,255,0.28) 100%);
-            border: 1px solid rgba(255,255,255,0.7);
-            box-shadow:
-                inset -5px -7px 12px rgba(120,170,255,0.22),
-                inset 5px 7px 12px rgba(255,255,255,0.30),
-                0 6px 16px rgba(80,130,255,0.16);
-        }
-        .wish-bubble::before {
-            content: '';
-            position: absolute;
-            left: 20%;
-            top: 13%;
-            width: 26%;
-            height: 18%;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.95);
-            transform: rotate(-28deg);
-        }
-        .wish-bubble::after {
-            content: '';
-            position: absolute;
-            right: 16%;
-            bottom: 18%;
-            width: 13%;
-            height: 9%;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.55);
-        }
-
         /* 响应式调整 */
         @media (max-width: 480px) {
             .card {
@@ -468,28 +426,39 @@
         sessionStorage.setItem('wishedToday', '1');
         createFloatingStar();
     };
-    // 许愿气泡：从底部升起到顶部，之后像气泡一样缓慢漂浮
+    // 许愿星星：从底部升到顶部，之后随手机倾斜缓慢漂浮
     function createFloatingStar() {
-        const bubble = document.createElement('div');
-        bubble.className = 'wish-bubble';
-        document.body.appendChild(bubble);
-        const size = 54;
+        const star = document.createElement('div');
+        star.textContent = '⭐';
+        star.style.position = 'fixed';
+        star.style.left = '0';
+        star.style.top = '0';
+        star.style.fontSize = '38px';
+        star.style.lineHeight = '1';
+        star.style.opacity = '0.95';
+        star.style.zIndex = '2002';
+        star.style.pointerEvents = 'none';
+        star.style.willChange = 'transform, opacity';
+        document.body.appendChild(star);
+        const size = 38;
         const startX = window.innerWidth/2 - size/2 + (Math.random()-0.5)*60;
         const startY = window.innerHeight - 80;
-        const targetX = Math.min(Math.max(window.innerWidth/2 - size/2 + (Math.random()-0.5)*120, 12), Math.max(12, window.innerWidth - size - 12));
-        const targetY = 32 + Math.random()*24;
+        const baseX = Math.min(Math.max(window.innerWidth/2 - size/2 + (Math.random()-0.5)*120, 40), Math.max(40, window.innerWidth - size - 40));
+        const baseY = 32 + Math.random()*24;
         const riseDuration = 3000 + Math.random()*800;
-        const bobAmp = 4 + Math.random()*3;
-        const bobSpeed = 0.0007 + Math.random()*0.0004;
-        const swayAmp = 5 + Math.random()*3;
-        const swaySpeed = 0.0005 + Math.random()*0.0003;
+        const bobAmp = 3 + Math.random()*2;
+        const bobSpeed = 0.0006 + Math.random()*0.0003;
+        const swayAmp = 3 + Math.random()*2;
+        const swaySpeed = 0.0004 + Math.random()*0.0002;
         const bobPhase = Math.random()*Math.PI*2;
         const swayPhase = Math.random()*Math.PI*2;
         let start = null;
         let arrived = false;
         let posX = startX, posY = startY;
         let inertiaX = 0, inertiaY = 0;
-        let sensorTargetX = targetX, sensorTargetY = targetY;
+        let targetX = baseX, targetY = baseY;
+        let tiltX = 0, tiltY = 0, hasTilt = false;
+        let baseGx = 0, baseGy = 0, calibN = 0;
 
         function animate(ts) {
             if (!start) start = ts;
@@ -497,21 +466,21 @@
             let x, y, scale;
             if (!arrived) {
                 const p = Math.min(elapsed / riseDuration, 1);
-                const e = p * p * (3 - 2 * p); // smoothstep：起步和到顶都自然减速，没有突变
-                x = startX + (targetX - startX) * e + Math.sin(elapsed * swaySpeed + swayPhase) * swayAmp * p;
-                y = startY + (targetY - startY) * e + Math.sin(elapsed * bobSpeed + bobPhase) * bobAmp * p;
+                const e = p * p * (3 - 2 * p); // smoothstep：起步和到顶都自然减速
+                x = startX + (baseX - startX) * e + Math.sin(elapsed * swaySpeed + swayPhase) * swayAmp * p;
+                y = startY + (baseY - startY) * e + Math.sin(elapsed * bobSpeed + bobPhase) * bobAmp * p;
                 scale = 0.55 + 0.45 * e;
-                bubble.style.opacity = String(Math.min(p * 3, 0.96));
+                star.style.opacity = String(Math.min(p * 3, 0.95));
                 if (p >= 1) {
                     arrived = true;
                     // 浮动基准取目标点（不含浮动偏移），交接给漂浮阶段时位置连续
-                    posX = targetX;
-                    posY = targetY;
+                    posX = baseX;
+                    posY = baseY;
                 }
             } else {
-                // 阻尼弹簧贴近目标点（陀螺仪会改目标），再叠加上下浮动和左右轻摆
-                inertiaX += (sensorTargetX - posX) * 0.03;
-                inertiaY += (sensorTargetY - posY) * 0.03;
+                // 轻、慢的弹簧跟随：倾斜后要过一会儿才慢慢漂过去，回正后同样慢慢回来
+                inertiaX += (targetX - posX) * 0.012;
+                inertiaY += (targetY - posY) * 0.012;
                 inertiaX *= 0.93;
                 inertiaY *= 0.93;
                 posX += inertiaX;
@@ -522,26 +491,52 @@
                 y = posY + Math.sin(elapsed * bobSpeed + bobPhase) * bobAmp;
                 scale = 1;
             }
-            bubble.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+            star.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
             requestAnimationFrame(animate);
         }
         requestAnimationFrame(animate);
 
-        // 陀螺仪/加速度改变漂浮目标点
+        // 陀螺仪/加速度：倾斜只带来相对中心的有限偏移，倾斜越大偏得越多，但不会一路累积到屏幕边缘
         function handleMotion(event) {
             const acc = event.accelerationIncludingGravity;
             if (!acc) return;
             const ax = acc.x || 0;
             const ay = acc.y || 0;
-            if (window.innerWidth < window.innerHeight) {
-                sensorTargetX += ax*2.5;
-                sensorTargetY -= ay*2.5;
-            } else {
-                sensorTargetX += ay*2.5;
-                sensorTargetY += ax*2.5;
+            if (!hasTilt) {
+                hasTilt = true;
+                tiltX = ax; tiltY = ay;
+                baseGx = ax; baseGy = ay; calibN = 1;
+                return;
             }
-            sensorTargetX = Math.min(Math.max(sensorTargetX, 8), Math.max(8, window.innerWidth - size - 8));
-            sensorTargetY = Math.min(Math.max(sensorTargetY, 8), Math.max(8, window.innerHeight - size - 8));
+            tiltX += (ax - tiltX) * 0.05;
+            tiltY += (ay - tiltY) * 0.05;
+            // 开头约 0.3 秒的读数作为重力基线，扣掉手机自身的重力分量
+            if (calibN < 20) {
+                calibN++;
+                baseGx += (tiltX - baseGx) / calibN;
+                baseGy += (tiltY - baseGy) / calibN;
+                return;
+            }
+            const dead = 0.35; // 死区（约 2°），手抖和轻微晃动不动
+            let rx = tiltX - baseGx;
+            let ry = tiltY - baseGy;
+            if (Math.abs(rx) < dead) rx = 0; else rx -= Math.sign(rx) * dead;
+            if (Math.abs(ry) < dead) ry = 0; else ry -= Math.sign(ry) * dead;
+            const scale = 45; // 每 1 m/s²（约 6°）倾斜对应的偏移像素
+            if (window.innerWidth < window.innerHeight) {
+                targetX = baseX + rx * scale;
+                targetY = baseY + ry * scale;
+            } else {
+                targetX = baseX + ry * scale;
+                targetY = baseY + rx * scale;
+            }
+            // 只允许偏离原位一小段（手机屏约 ±1/5 宽、±1/10 高），再到不了边缘
+            const maxOffX = Math.max(24, window.innerWidth * 0.2);
+            const maxOffY = Math.max(24, window.innerHeight * 0.1);
+            targetX = Math.min(Math.max(targetX, baseX - maxOffX), baseX + maxOffX);
+            targetY = Math.min(Math.max(targetY, baseY - maxOffY), baseY + maxOffY);
+            targetX = Math.min(Math.max(targetX, 8), Math.max(8, window.innerWidth - size - 8));
+            targetY = Math.min(Math.max(targetY, 8), Math.max(8, window.innerHeight - size - 8));
         }
         if (window.DeviceMotionEvent) {
             window.addEventListener('devicemotion', handleMotion);
