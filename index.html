@@ -331,6 +331,95 @@
             100% { opacity: 0; }
         }
 
+        /* 生命日历按钮与面板 */
+        #lifeCalBtn {
+            position: fixed;
+            left: 50%;
+            bottom: 14px;
+            transform: translateX(-50%);
+            z-index: 1000;
+            padding: 7px 16px;
+            border-radius: 16px;
+            border: none;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            font-size: 13px;
+            color: #4a3f7a;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        #lifeCal {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(22, 16, 48, 0.86);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+        .lifecal-box {
+            position: relative;
+            max-width: 92vw;
+            padding: 20px 22px 18px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.35);
+            color: #fff;
+        }
+        .lifecal-title {
+            font-family: 'Playfair Display', 'Noto Sans SC', cursive;
+            font-size: 22px;
+            letter-spacing: 1px;
+        }
+        .lifecal-title b {
+            color: #ffd166;
+            font-weight: 600;
+        }
+        .lifecal-sub {
+            margin-top: 6px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.72);
+        }
+        #lifeCalClose {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        #lifeCalCanvas {
+            display: block;
+            margin-top: 14px;
+        }
+        #lifeCalTip {
+            position: fixed;
+            z-index: 2600;
+            display: none;
+            padding: 4px 9px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.72);
+            color: #fff;
+            font-size: 12px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
         /* 响应式调整 */
         @media (max-width: 480px) {
             .card {
@@ -385,6 +474,16 @@
     <button id="musicBtn" style="position:fixed;top:24px;right:32px;z-index:1000;padding:8px 18px;border-radius:18px;border:none;background:rgba(255,255,255,0.5);backdrop-filter:blur(4px);font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:none;">🎵 播放生日歌</button>
     <div id="balloonArea" style="position:fixed;left:0;bottom:0;width:100vw;height:100vh;pointer-events:none;z-index:999;"></div>
     <canvas id="fxCanvas" style="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:1800;"></canvas>
+    <button id="lifeCalBtn">📅 已经走过 0 天</button>
+    <div id="lifeCal">
+        <div class="lifecal-box">
+            <button id="lifeCalClose" aria-label="关闭生命日历">×</button>
+            <div class="lifecal-title">已经走过 <b id="lifeCalDays">0</b> 天</div>
+            <div class="lifecal-sub" id="lifeCalSub"></div>
+            <canvas id="lifeCalCanvas"></canvas>
+        </div>
+    </div>
+    <div id="lifeCalTip"></div>
     <!-- 暗黑模式按钮已移除 -->
     <!-- 背景图片 -->
     <div class="background">
@@ -1222,6 +1321,161 @@
             lastMove = now; lx = e.clientX; ly = e.clientY;
             window.FX.dot(e.clientX, e.clientY);
         }, { passive: true });
+    })();
+
+    // 生命日历：一格一天，点亮的格子是已经走过的日子
+    (function() {
+        var btn = document.getElementById('lifeCalBtn');
+        var overlay = document.getElementById('lifeCal');
+        var canvas = document.getElementById('lifeCalCanvas');
+        var tip = document.getElementById('lifeCalTip');
+        var ctx = canvas.getContext('2d');
+        if (!btn || !overlay || !ctx) return;
+
+        var total = 1, startDate = null;
+        var cols = 0, cell = 4, gap = 1, dpr = 1;
+        var drawn = 0, animId = 0, opened = false;
+
+        function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+        function calc() {
+            var b = dayStart(parseBirthday(config.birthday));
+            var t = dayStart(new Date());
+            startDate = b;
+            total = Math.max(1, Math.round((t - b) / 86400000) + 1);
+        }
+        function fmt(d) {
+            var m = String(d.getMonth() + 1);
+            var dd = String(d.getDate());
+            if (m.length < 2) m = '0' + m;
+            if (dd.length < 2) dd = '0' + dd;
+            return d.getFullYear() + '-' + m + '-' + dd;
+        }
+        function initLabel() {
+            calc();
+            btn.textContent = '📅 已经走过 ' + total.toLocaleString() + ' 天';
+        }
+        initLabel();
+
+        function layout() {
+            var maxW = Math.min(window.innerWidth * 0.86, 900);
+            var maxH = window.innerHeight * 0.6;
+            var chosen = null;
+            for (var c = 7; c >= 2; c--) {
+                var g = c >= 5 ? 2 : 1;
+                var step = c + g;
+                var colsN = Math.floor(maxW / step);
+                if (colsN < 1) continue;
+                var rowsN = Math.ceil(total / colsN);
+                if (rowsN * step <= maxH) { chosen = { cell: c, gap: g, cols: colsN, rows: rowsN }; break; }
+            }
+            if (!chosen) {
+                var st = 3;
+                var colsN2 = Math.max(1, Math.floor(maxW / st));
+                chosen = { cell: 2, gap: 1, cols: colsN2, rows: Math.ceil(total / colsN2) };
+            }
+            cell = chosen.cell; gap = chosen.gap; cols = chosen.cols;
+            var rows = chosen.rows;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var w = cols * (cell + gap), h = rows * (cell + gap);
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return chosen.rows;
+        }
+
+        function cellColor(i) {
+            // 从最初的日子到最近：紫 → 粉 → 橙黄
+            var t = total > 1 ? i / (total - 1) : 1;
+            var hue = 258 - t * 220;
+            var light = 62 + t * 10;
+            return 'hsl(' + hue.toFixed(0) + ', 88%, ' + light.toFixed(0) + '%)';
+        }
+
+        function drawSome(upTo) {
+            for (var i = drawn; i < upTo; i++) {
+                var cx = (i % cols) * (cell + gap);
+                var cy = ((i / cols) | 0) * (cell + gap);
+                ctx.fillStyle = cellColor(i);
+                ctx.fillRect(cx, cy, cell, cell);
+            }
+            drawn = upTo;
+        }
+
+        function markToday() {
+            var i = total - 1;
+            var cx = (i % cols) * (cell + gap);
+            var cy = ((i / cols) | 0) * (cell + gap);
+            ctx.save();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(cx - 1.5, cy - 1.5, cell + 3, cell + 3);
+            ctx.restore();
+        }
+
+        function open() {
+            if (opened) return;
+            initLabel();
+            opened = true;
+            overlay.style.display = 'flex';
+            layout();
+            drawn = 0;
+            document.getElementById('lifeCalDays').textContent = total.toLocaleString();
+            document.getElementById('lifeCalSub').textContent =
+                '从 ' + formatBirthday(config.birthday) + ' 到今天，每一格是一天，最后一格是今天';
+            var t0 = 0;
+            var dur = 1100;
+            function step(t) {
+                if (!t0) t0 = t;
+                var p = Math.min(1, (t - t0) / dur);
+                // 缓出：开头快、结尾慢
+                var eased = 1 - Math.pow(1 - p, 3);
+                drawSome(Math.floor(total * eased));
+                if (p < 1) {
+                    animId = requestAnimationFrame(step);
+                } else {
+                    drawSome(total);
+                    markToday();
+                }
+            }
+            animId = requestAnimationFrame(step);
+        }
+
+        function close() {
+            if (!opened) return;
+            opened = false;
+            cancelAnimationFrame(animId);
+            overlay.style.display = 'none';
+            tip.style.display = 'none';
+        }
+
+        btn.onclick = open;
+        document.getElementById('lifeCalClose').onclick = close;
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
+
+        function showTip(clientX, clientY) {
+            if (!opened || drawn < total) return;
+            var rect = canvas.getBoundingClientRect();
+            var x = clientX - rect.left, y = clientY - rect.top;
+            if (x < 0 || y < 0 || x > rect.width || y > rect.height) { tip.style.display = 'none'; return; }
+            var col = Math.floor(x / (cell + gap));
+            var row = Math.floor(y / (cell + gap));
+            var idx = row * cols + col;
+            if (col >= cols || idx < 0 || idx >= total) { tip.style.display = 'none'; return; }
+            var d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + idx);
+            tip.textContent = '第 ' + (idx + 1) + ' 天 · ' + fmt(d);
+            tip.style.display = 'block';
+            var tx = clientX + 14, ty = clientY + 14;
+            if (tx + 150 > window.innerWidth) tx = clientX - 150;
+            if (ty + 30 > window.innerHeight) ty = clientY - 32;
+            tip.style.left = tx + 'px';
+            tip.style.top = ty + 'px';
+        }
+        canvas.addEventListener('mousemove', function(e) { showTip(e.clientX, e.clientY); });
+        canvas.addEventListener('mouseleave', function() { tip.style.display = 'none'; });
+        canvas.addEventListener('pointerdown', function(e) { showTip(e.clientX, e.clientY); });
     })();
 
     // 访问次数：记录首次、上次访问时间，显示“第几次来”的轻提示，可点 × 永久关闭
