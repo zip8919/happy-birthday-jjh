@@ -459,7 +459,8 @@
         let targetVelX = 0, targetVelY = 0;
         let prevTs = 0;
         let tiltX = 0, tiltY = 0, hasTilt = false;
-        let baseGx = 0, baseGy = 0, calibN = 0;
+        let baseGx = 0, baseGy = 0;
+        const calibX = [], calibY = []; // 校准用的原始读数，取中位数作为重力基线
 
         function animate(ts) {
             if (!start) { start = ts; prevTs = ts; }
@@ -482,7 +483,7 @@
                 // 倾斜给一个很慢的速度，回正后平滑停下；没有固定范围限制，星星可飘到屏幕任意位置
                 const dt = Math.min(ts - prevTs, 50);
                 prevTs = ts;
-                const k = 1 - Math.exp(-dt / 450); // 速度平滑过渡，不会一顿一顿
+                const k = 1 - Math.exp(-dt / 220); // 速度平滑过渡，不会一顿一顿
                 velX += (targetVelX - velX) * k;
                 velY += (targetVelY - velY) * k;
                 posX += velX * dt / 1000;
@@ -511,15 +512,17 @@
             if (!hasTilt) {
                 hasTilt = true;
                 tiltX = ax; tiltY = ay;
-                baseGx = ax; baseGy = ay; calibN = 1;
                 return;
             }
-            // 开头约 0.4 秒的原始读数作为重力基线，扣掉手机自身的重力分量（这里不做滤波，避免基线偏低）
-            if (calibN < 20) {
-                calibN++;
-                tiltX = ax; tiltY = ay;
-                baseGx += (ax - baseGx) / calibN;
-                baseGy += (ay - baseGy) / calibN;
+            // 开头约 0.5 秒的原始读数取中位数作为重力基线，扣掉手机自身的重力分量；
+            // 用中位数是为了跳过偶发的异常读数（如刚启动时的 0 值），避免基线算偏
+            tiltX = ax; tiltY = ay;
+            if (calibX.length < 25) {
+                calibX.push(ax); calibY.push(ay);
+                if (calibX.length === 25) {
+                    const med = arr => { const t = arr.slice().sort((m, n) => m - n); return t[t.length >> 1]; };
+                    baseGx = med(calibX); baseGy = med(calibY);
+                }
                 return;
             }
             tiltX += (ax - tiltX) * 0.05;
@@ -529,7 +532,7 @@
             let ry = tiltY - baseGy;
             if (Math.abs(rx) < dead) rx = 0; else rx -= Math.sign(rx) * dead;
             if (Math.abs(ry) < dead) ry = 0; else ry -= Math.sign(ry) * dead;
-            const gain = 16; // 每 1 m/s²（约 6°）倾斜对应约 16 像素/秒
+            const gain = 60; // 每 1 m/s²（约 6°）倾斜对应约 60 像素/秒
             let vx, vy;
             if (window.innerWidth < window.innerHeight) {
                 vx = rx * gain;
@@ -540,7 +543,7 @@
             }
             // 限一下最大速度，倾斜再大也不会甩出去
             const sp = Math.hypot(vx, vy);
-            const maxSp = 60;
+            const maxSp = 200;
             if (sp > maxSp) { vx = vx / sp * maxSp; vy = vy / sp * maxSp; }
             targetVelX = vx;
             targetVelY = vy;
