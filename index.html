@@ -420,6 +420,170 @@
             pointer-events: none;
         }
 
+        /* 吹蜡烛 */
+        #candleBtn {
+            position: fixed;
+            left: 50%;
+            bottom: 54px;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: none;
+            padding: 7px 16px;
+            border-radius: 16px;
+            border: none;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            font-size: 13px;
+            color: #4a3f7a;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        #candleOverlay {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(22, 16, 48, 0.84);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+        .candle-card {
+            width: 86vw;
+            max-width: 340px;
+            padding: 22px 20px 18px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.35);
+            color: #fff;
+            text-align: center;
+        }
+        .candle-title {
+            font-family: 'Playfair Display', 'Noto Sans SC', cursive;
+            font-size: 22px;
+            letter-spacing: 1px;
+        }
+        .candle-sub {
+            margin-top: 6px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.75);
+        }
+        .cake {
+            position: relative;
+            width: 220px;
+            height: 190px;
+            margin: 10px auto 4px;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .cake-plate {
+            position: absolute;
+            left: 5px;
+            bottom: 8px;
+            width: 210px;
+            height: 16px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .cake-body {
+            position: absolute;
+            left: 25px;
+            bottom: 22px;
+            width: 170px;
+            height: 70px;
+            border-radius: 10px 10px 14px 14px;
+            background: linear-gradient(180deg, #ffd6e0 0%, #f2b3c8 100%);
+            box-shadow: inset 0 -10px 0 rgba(255, 255, 255, 0.12);
+        }
+        .cake-top {
+            position: absolute;
+            left: 18px;
+            bottom: 86px;
+            width: 184px;
+            height: 26px;
+            border-radius: 13px;
+            background: #fff7fa;
+            box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.05);
+        }
+        .candle {
+            position: absolute;
+            bottom: 112px;
+            width: 12px;
+            height: 46px;
+            border-radius: 4px;
+            background: repeating-linear-gradient(45deg, #ff8fab 0 5px, #ffffff 5px 10px);
+        }
+        .flame {
+            position: absolute;
+            left: 50%;
+            top: -24px;
+            width: 14px;
+            height: 24px;
+            margin-left: -7px;
+            border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+            background: radial-gradient(circle at 50% 72%, #fff7b8 0%, #ffd166 45%, #ff8c42 80%, rgba(255, 120, 50, 0) 100%);
+            box-shadow: 0 0 18px 5px rgba(255, 180, 80, 0.75);
+            transform-origin: 50% 100%;
+            animation: flameFlick 0.35s ease-in-out infinite alternate;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .smoke {
+            position: absolute;
+            left: 50%;
+            top: -14px;
+            width: 8px;
+            height: 8px;
+            margin-left: -4px;
+            border-radius: 50%;
+            background: rgba(225, 225, 235, 0.6);
+            filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .candle.out .flame {
+            animation: none;
+            opacity: 0;
+            transform: scale(0.2) translateY(6px);
+        }
+        .candle.out .smoke {
+            animation: smokeUp 1.5s ease-out 0.08s forwards;
+        }
+        @keyframes flameFlick {
+            from { transform: scale(1) rotate(-3deg); }
+            to { transform: scale(1.08, 0.94) rotate(3deg); }
+        }
+        @keyframes smokeUp {
+            0% { opacity: 0.55; transform: translateY(0) scale(0.6); }
+            100% { opacity: 0; transform: translateY(-44px) scale(2.2); }
+        }
+        #candleResult {
+            display: none;
+            margin: 6px 0 2px;
+            font-size: 16px;
+            color: #ffd166;
+            letter-spacing: 1px;
+        }
+        #candleClose {
+            margin-top: 12px;
+            padding: 8px 20px;
+            border-radius: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: #5b3fa8;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
         /* 响应式调整 */
         @media (max-width: 480px) {
             .card {
@@ -484,6 +648,23 @@
         </div>
     </div>
     <div id="lifeCalTip"></div>
+    <button id="candleBtn">🎂 吹蜡烛</button>
+    <div id="candleOverlay">
+        <div class="candle-card">
+            <div class="candle-title">许个愿，吹蜡烛</div>
+            <div class="candle-sub" id="candleSub">对着手机吹口气，也可以长按蛋糕</div>
+            <div class="cake" id="cake">
+                <div class="cake-plate"></div>
+                <div class="cake-body"></div>
+                <div class="cake-top"></div>
+                <div class="candle" style="left:58px"><i class="flame"></i><i class="smoke"></i></div>
+                <div class="candle" style="left:104px"><i class="flame"></i><i class="smoke"></i></div>
+                <div class="candle" style="left:150px"><i class="flame"></i><i class="smoke"></i></div>
+            </div>
+            <div id="candleResult">愿望已经收好 ✨</div>
+            <button id="candleClose">关闭</button>
+        </div>
+    </div>
     <!-- 暗黑模式按钮已移除 -->
     <!-- 背景图片 -->
     <div class="background">
@@ -1096,8 +1277,10 @@
                     }
                     hideFinalCountdown();
                     nextDelay = 1000;
+                    if (window.__setCandleVisible) window.__setCandleVisible(true);
                 } else {
                     easterEggStarted = false;
+                    if (window.__setCandleVisible) window.__setCandleVisible(false);
                     document.getElementById('balloonArea').innerHTML = '';
                     const pc = document.getElementById('popCounter');
                     if (pc) pc.remove();
@@ -1476,6 +1659,129 @@
         canvas.addEventListener('mousemove', function(e) { showTip(e.clientX, e.clientY); });
         canvas.addEventListener('mouseleave', function() { tip.style.display = 'none'; });
         canvas.addEventListener('pointerdown', function(e) { showTip(e.clientX, e.clientY); });
+    })();
+
+    // 吹蜡烛：麦克风检测吹气（高音量持续片刻）或长按蛋糕，任一触发即吹灭
+    (function() {
+        var overlay = document.getElementById('candleOverlay');
+        var cake = document.getElementById('cake');
+        var sub = document.getElementById('candleSub');
+        var result = document.getElementById('candleResult');
+        var openBtn = document.getElementById('candleBtn');
+        var closeBtn = document.getElementById('candleClose');
+        if (!overlay || !cake || !openBtn) return;
+
+        var opened = false, blown = false;
+        var stream = null, audioCtx = null, micTimer = null;
+        var holdTimer = null;
+
+        function stopMic() {
+            if (micTimer) { clearInterval(micTimer); micTimer = null; }
+            if (stream) {
+                try { stream.getTracks().forEach(function(t) { t.stop(); }); } catch (e) {}
+                stream = null;
+            }
+            if (audioCtx) {
+                try { audioCtx.close(); } catch (e) {}
+                audioCtx = null;
+            }
+        }
+
+        function blowOut() {
+            if (blown) return;
+            blown = true;
+            cake.classList.add('out');
+            result.style.display = 'block';
+            sub.textContent = '蜡烛吹灭啦';
+            stopMic();
+        }
+
+        function startMic() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                sub.textContent = '对着手机吹口气，也可以长按蛋糕';
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s) {
+                if (!opened) {
+                    try { s.getTracks().forEach(function(t) { t.stop(); }); } catch (e) {}
+                    return;
+                }
+                stream = s;
+                var AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                audioCtx = new AC();
+                var src = audioCtx.createMediaStreamSource(s);
+                var an = audioCtx.createAnalyser();
+                an.fftSize = 1024;
+                src.connect(an);
+                var buf = new Uint8Array(an.fftSize);
+                var hits = 0;
+                micTimer = setInterval(function() {
+                    if (!opened || blown) { stopMic(); return; }
+                    an.getByteTimeDomainData(buf);
+                    var sum = 0;
+                    for (var i = 0; i < buf.length; i++) {
+                        var v = (buf[i] - 128) / 128;
+                        sum += v * v;
+                    }
+                    var rms = Math.sqrt(sum / buf.length);
+                    if (rms > 0.14) {
+                        hits++;
+                        if (hits >= 4) blowOut();
+                    } else {
+                        hits = 0;
+                    }
+                }, 80);
+            }).catch(function() {
+                // 没有麦克风或未授权：仍可用长按
+                sub.textContent = '听不到吹气，就长按蛋糕吹灭蜡烛';
+            });
+        }
+
+        function open() {
+            if (opened) return;
+            opened = true;
+            blown = false;
+            cake.classList.remove('out');
+            result.style.display = 'none';
+            sub.textContent = '对着手机吹口气，也可以长按蛋糕';
+            overlay.style.display = 'flex';
+            startMic();
+        }
+
+        function close() {
+            if (!opened) return;
+            opened = false;
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            stopMic();
+            overlay.style.display = 'none';
+        }
+
+        openBtn.onclick = open;
+        closeBtn.onclick = close;
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
+
+        // 长按蛋糕 1.1 秒也能吹灭
+        function startHold(e) {
+            if (blown) return;
+            if (e && e.cancelable) e.preventDefault();
+            if (holdTimer) clearTimeout(holdTimer);
+            holdTimer = setTimeout(function() { holdTimer = null; blowOut(); }, 1100);
+        }
+        function cancelHold() {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        }
+        cake.addEventListener('pointerdown', startHold);
+        cake.addEventListener('pointerup', cancelHold);
+        cake.addEventListener('pointerleave', cancelHold);
+        cake.addEventListener('pointercancel', cancelHold);
+
+        // 生日当天显示入口
+        window.__setCandleVisible = function(visible) {
+            openBtn.style.display = visible ? 'block' : 'none';
+            if (!visible) close();
+        };
     })();
 
     // 访问次数：记录首次、上次访问时间，显示“第几次来”的轻提示，可点 × 永久关闭
