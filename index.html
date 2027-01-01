@@ -318,7 +318,7 @@
     <!-- 暗黑模式按钮已移除 -->
     <!-- 背景图片 -->
     <div class="background">
-        <div id="tsparticles" style="position:absolute;left:0;top:0;width:100vw;height:100vh;z-index:0;"></div>
+        <div id="tsparticles" style="position:absolute;left:0;top:0;width:100vw;height:100vh;z-index:2;pointer-events:none;"></div>
     <img class="bg-image" src="./bg.webp" alt="背景图">
     <div class="bg-gradient"></div>
     <div class="bg-overlay"></div>
@@ -796,7 +796,7 @@
                         return;
                     }
                     try {
-                        tsParticles.load("tsparticles", options).then(callback, callback);
+                        tsParticles.load({ id: "tsparticles", options: options }).then(callback, callback);
                     } catch (e) {
                         callback && callback();
                     }
