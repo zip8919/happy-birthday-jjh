@@ -366,7 +366,7 @@
     document.body.addEventListener('click', function(e) {
         // 判断是否生日当天
         const now = new Date();
-        const birthDate = new Date(config.birthday);
+        const birthDate = parseBirthday(config.birthday);
         let icons;
         if (now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
             icons = ['🎂', '🎁'];
@@ -516,7 +516,7 @@
     // 生日当天弹出许愿框
     function checkWishModal() {
         const now = new Date();
-        const birthDate = new Date(config.birthday);
+        const birthDate = parseBirthday(config.birthday);
         const wished = sessionStorage.getItem('wishedToday');
         if(now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
             if(wished === '1') {
@@ -537,7 +537,7 @@
         checkWishModal();
         // 生日当天且没有许愿按钮时自动显示漂浮星星
         const now = new Date();
-        const birthDate = new Date(config.birthday);
+        const birthDate = parseBirthday(config.birthday);
         if(now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate()) {
             const wishBtnVisible = document.getElementById('wishOpenBtn').style.display !== 'none';
             if(!wishBtnVisible) {
@@ -663,7 +663,7 @@
     // 粒子背景配置
     window.addEventListener('DOMContentLoaded', function() {
         const now = new Date();
-        const birthDate = new Date(config.birthday);
+        const birthDate = parseBirthday(config.birthday);
         let isBirthday = now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
         let options;
         if (isBirthday) {
@@ -724,9 +724,15 @@
             urlAge = parseInt(urlAge);
         }
 
+        // 解析 YYYY-MM-DD 为本地日期，避免 new Date('YYYY-MM-DD') 按 UTC 零点解析导致跨时区差一天
+        function parseBirthday(str) {
+            const parts = String(str).split('-');
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
         // 计算年龄
         function getAge(birthday, refDate) {
-            const birth = new Date(birthday);
+            const birth = parseBirthday(birthday);
             let age = refDate.getFullYear() - birth.getFullYear();
             const m = refDate.getMonth() - birth.getMonth();
             if (m < 0 || (m === 0 && refDate.getDate() < birth.getDate())) {
@@ -737,20 +743,13 @@
 
         // 计算下一个生日年龄
         function getNextAge(birthday, refDate) {
-            const birth = new Date(birthday);
-            let age = getAge(birthday, refDate);
-            // 如果还没到生日，则下一个年龄是 age+1，否则就是 age
-            const nextBirthday = new Date(refDate.getFullYear(), birth.getMonth(), birth.getDate());
-            if (refDate < nextBirthday) {
-                return age + 1;
-            } else {
-                return age + 1;
-            }
+            // 生日当天或已过，下一次生日在明年；还没到，今年过生日也长一岁，两种情况的年龄都是当前年龄 + 1
+            return getAge(birthday, refDate) + 1;
         }
 
         // 格式化生日日期
         function formatBirthday(birthday) {
-            const birth = new Date(birthday);
+            const birth = parseBirthday(birthday);
             return birth.getFullYear() + '年' + (birth.getMonth() + 1) + '月' + birth.getDate() + '日';
         }
 
@@ -760,7 +759,7 @@
             function loadParticlesAsync(callback) {
                 setTimeout(function() {
                     const now = new Date();
-                    const birthDate = new Date(config.birthday);
+                    const birthDate = parseBirthday(config.birthday);
                     let isBirthday = now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
                     let options;
                     if (isBirthday) {
@@ -820,7 +819,7 @@
             // 倒计时与动画初始化
             function updateCountdown() {
                 const now = new Date();
-                const birthDate = new Date(config.birthday);
+                const birthDate = parseBirthday(config.birthday);
                 if (isBirthdayToday(now, birthDate)) {
                     launchBirthdayEasterEgg();
                 } else {
@@ -838,7 +837,7 @@
                 }
                 const timeDiff = nextBirthday - now;
                 if (isBirthdayToday(now, birthDate)) {
-                    showBirthdayMessage(urlAge ? urlAge : getAge(config.birthday, now) + 1);
+                    showBirthdayMessage(urlAge ? urlAge : getAge(config.birthday, now));
                     document.querySelector('.card').style.display = 'none';
                     return;
                 }
@@ -904,7 +903,8 @@
             setInterval(updateCountdown, 1000);
             // 许愿弹窗、星星等交互也延迟到页面加载后
             checkWishModal();
-            const birthDate2 = new Date(config.birthday);
+            const now = new Date();
+            const birthDate2 = parseBirthday(config.birthday);
             if(now.getMonth() === birthDate2.getMonth() && now.getDate() === birthDate2.getDate()) {
                 const wishBtnVisible = document.getElementById('wishOpenBtn').style.display !== 'none';
                 if(!wishBtnVisible) {
