@@ -660,45 +660,6 @@
         el.textContent = newValue;
     }
     // 暗黑模式相关JS已移除
-    // 粒子背景配置
-    window.addEventListener('DOMContentLoaded', function() {
-        const now = new Date();
-        const birthDate = parseBirthday(config.birthday);
-        let isBirthday = now.getMonth() === birthDate.getMonth() && now.getDate() === birthDate.getDate();
-        let options;
-        if (isBirthday) {
-            // 生日当天彩色星星和气球
-            options = {
-                particles: {
-                    number: { value: 60 },
-                    shape: {
-                        type: ["star", "circle"],
-                    },
-                    color: { value: ["#ff4757", "#6a11cb", "#2575fc", "#ffa502", "#2ed573"] },
-                    size: { value: 12, random: { enable: true, minimumValue: 6 } },
-                    opacity: { value: 0.7 },
-                    move: { enable: true, speed: 2, direction: "top", outModes: { default: "out" } }
-                },
-                background: { color: "transparent" },
-                fullScreen: { enable: false }
-            };
-        } else {
-            // 普通日白色粒子
-            options = {
-                particles: {
-                    number: { value: 40 },
-                    shape: { type: "circle" },
-                    color: { value: "#fff" },
-                    size: { value: 6, random: { enable: true, minimumValue: 3 } },
-                    opacity: { value: 0.4 },
-                    move: { enable: true, speed: 1.2, direction: "none", outModes: { default: "out" } }
-                },
-                background: { color: "transparent" },
-                fullScreen: { enable: false }
-            };
-        }
-        tsParticles.load("tsparticles", options);
-    });
         // 配置信息 - 填写名字、生日和目标时间（小时、分钟）
         const config = {
             name: "蒋家豪",
@@ -718,10 +679,12 @@
             const dd = String(now.getDate()).padStart(2, '0');
             config.birthday = `${yyyy}-${mm}-${dd}`;
         }
-        // 如果有age参数，则优先使用该年龄
+        // 如果有age参数，则优先使用该年龄（只接受非负数字，其余忽略）
         let urlAge = getQueryParam('age');
-        if (urlAge && !isNaN(urlAge)) {
-            urlAge = parseInt(urlAge);
+        if (urlAge !== null && urlAge.trim() !== '' && !isNaN(urlAge) && Number(urlAge) >= 0) {
+            urlAge = parseInt(urlAge, 10);
+        } else {
+            urlAge = null;
         }
 
         // 解析 YYYY-MM-DD 为本地日期，避免 new Date('YYYY-MM-DD') 按 UTC 零点解析导致跨时区差一天
@@ -767,7 +730,7 @@
                             particles: {
                                 number: { value: 60 },
                                 shape: { type: ["star", "circle"] },
-                                color: { value: ["#ff4757", "6a11cb", "#2575fc", "#ffa502", "#2ed573"] },
+                                color: { value: ["#ff4757", "#6a11cb", "#2575fc", "#ffa502", "#2ed573"] },
                                 size: { value: 12, random: { enable: true, minimumValue: 6 } },
                                 opacity: { value: 0.7 },
                                 move: { enable: true, speed: 2, direction: "top", outModes: { default: "out" } }
@@ -789,12 +752,22 @@
                             fullScreen: { enable: false }
                         };
                     }
-                    tsParticles.load("tsparticles", options).then(callback);
+                    if (typeof tsParticles === 'undefined') {
+                        callback && callback();
+                        return;
+                    }
+                    try {
+                        tsParticles.load("tsparticles", options).then(callback, callback);
+                    } catch (e) {
+                        callback && callback();
+                    }
                 }, 300); // 延迟加载粒子动画
             }
             function loadAudioAsync(callback) {
                 setTimeout(function() {
-                    music.load();
+                    try {
+                        music.load();
+                    } catch (e) {}
                     callback && callback();
                 }, 200); // 延迟加载音频
             }
@@ -816,18 +789,26 @@
             }
             loadParticlesAsync(resourceLoaded);
             loadAudioAsync(resourceLoaded);
+            // 兜底：粒子或音频加载异常时也要收起加载蒙层
+            setTimeout(showMainContent, 3000);
             // 倒计时与动画初始化
+            let easterEggStarted = false;
             function updateCountdown() {
                 const now = new Date();
                 const birthDate = parseBirthday(config.birthday);
                 if (isBirthdayToday(now, birthDate)) {
-                    launchBirthdayEasterEgg();
+                    if (!easterEggStarted) {
+                        easterEggStarted = true;
+                        launchBirthdayEasterEgg();
+                    }
                 } else {
                     document.getElementById('balloonArea').innerHTML = '';
                     document.getElementById('musicBtn').style.display = 'none';
                     music.pause();
                     musicPlaying = false;
                     musicBtn.textContent = '🎵 播放生日歌';
+                    document.querySelector('.card').style.display = '';
+                    checkWishModal();
                 }
                 const currentYear = now.getFullYear();
                 let nextBirthday = new Date(currentYear, birthDate.getMonth(), birthDate.getDate(), config.targetHour || 0, config.targetMinute || 0, 0, 0);
@@ -901,16 +882,8 @@
             }
             updateCountdown();
             setInterval(updateCountdown, 1000);
-            // 许愿弹窗、星星等交互也延迟到页面加载后
+            // 许愿弹窗、星星等交互由 DOMContentLoaded 里的 checkWishModal 处理
             checkWishModal();
-            const now = new Date();
-            const birthDate2 = parseBirthday(config.birthday);
-            if(now.getMonth() === birthDate2.getMonth() && now.getDate() === birthDate2.getDate()) {
-                const wishBtnVisible = document.getElementById('wishOpenBtn').style.display !== 'none';
-                if(!wishBtnVisible) {
-                    createFloatingStar();
-                }
-            }
         }
     </script>
 </body>
