@@ -455,13 +455,14 @@
         let start = null;
         let arrived = false;
         let posX = startX, posY = startY;
-        let inertiaX = 0, inertiaY = 0;
-        let targetX = baseX, targetY = baseY;
+        let velX = 0, velY = 0;
+        let targetVelX = 0, targetVelY = 0;
+        let prevTs = 0;
         let tiltX = 0, tiltY = 0, hasTilt = false;
         let baseGx = 0, baseGy = 0, calibN = 0;
 
         function animate(ts) {
-            if (!start) start = ts;
+            if (!start) { start = ts; prevTs = ts; }
             const elapsed = ts - start;
             let x, y, scale;
             if (!arrived) {
@@ -478,15 +479,20 @@
                     posY = baseY;
                 }
             } else {
-                // 轻、慢的弹簧跟随：倾斜后要过一会儿才慢慢漂过去，回正后同样慢慢回来
-                inertiaX += (targetX - posX) * 0.012;
-                inertiaY += (targetY - posY) * 0.012;
-                inertiaX *= 0.93;
-                inertiaY *= 0.93;
-                posX += inertiaX;
-                posY += inertiaY;
-                posX = Math.min(Math.max(posX, 8), Math.max(8, window.innerWidth - size - 8));
-                posY = Math.min(Math.max(posY, 8), Math.max(8, window.innerHeight - size - 8));
+                // 倾斜给一个很慢的速度，回正后平滑停下；没有固定范围限制，星星可飘到屏幕任意位置
+                const dt = Math.min(ts - prevTs, 50);
+                prevTs = ts;
+                const k = 1 - Math.exp(-dt / 450); // 速度平滑过渡，不会一顿一顿
+                velX += (targetVelX - velX) * k;
+                velY += (targetVelY - velY) * k;
+                posX += velX * dt / 1000;
+                posY += velY * dt / 1000;
+                const maxX = Math.max(8, window.innerWidth - size - 8);
+                const maxY = Math.max(8, window.innerHeight - size - 8);
+                if (posX < 8) { posX = 8; velX = 0; }
+                if (posX > maxX) { posX = maxX; velX = 0; }
+                if (posY < 8) { posY = 8; velY = 0; }
+                if (posY > maxY) { posY = maxY; velY = 0; }
                 x = posX + Math.sin(elapsed * swaySpeed + swayPhase) * swayAmp;
                 y = posY + Math.sin(elapsed * bobSpeed + bobPhase) * bobAmp;
                 scale = 1;
@@ -496,7 +502,7 @@
         }
         requestAnimationFrame(animate);
 
-        // 陀螺仪/加速度：倾斜只带来相对中心的有限偏移，倾斜越大偏得越多，但不会一路累积到屏幕边缘
+        // 陀螺仪/加速度：倾斜决定一个缓慢的漂移速度，回正后平滑停下
         function handleMotion(event) {
             const acc = event.accelerationIncludingGravity;
             if (!acc) return;
@@ -508,35 +514,36 @@
                 baseGx = ax; baseGy = ay; calibN = 1;
                 return;
             }
-            tiltX += (ax - tiltX) * 0.05;
-            tiltY += (ay - tiltY) * 0.05;
-            // 开头约 0.3 秒的读数作为重力基线，扣掉手机自身的重力分量
+            // 开头约 0.4 秒的原始读数作为重力基线，扣掉手机自身的重力分量（这里不做滤波，避免基线偏低）
             if (calibN < 20) {
                 calibN++;
-                baseGx += (tiltX - baseGx) / calibN;
-                baseGy += (tiltY - baseGy) / calibN;
+                tiltX = ax; tiltY = ay;
+                baseGx += (ax - baseGx) / calibN;
+                baseGy += (ay - baseGy) / calibN;
                 return;
             }
+            tiltX += (ax - tiltX) * 0.05;
+            tiltY += (ay - tiltY) * 0.05;
             const dead = 0.35; // 死区（约 2°），手抖和轻微晃动不动
             let rx = tiltX - baseGx;
             let ry = tiltY - baseGy;
             if (Math.abs(rx) < dead) rx = 0; else rx -= Math.sign(rx) * dead;
             if (Math.abs(ry) < dead) ry = 0; else ry -= Math.sign(ry) * dead;
-            const scale = 45; // 每 1 m/s²（约 6°）倾斜对应的偏移像素
+            const gain = 16; // 每 1 m/s²（约 6°）倾斜对应约 16 像素/秒
+            let vx, vy;
             if (window.innerWidth < window.innerHeight) {
-                targetX = baseX + rx * scale;
-                targetY = baseY + ry * scale;
+                vx = rx * gain;
+                vy = ry * gain;
             } else {
-                targetX = baseX + ry * scale;
-                targetY = baseY + rx * scale;
+                vx = ry * gain;
+                vy = rx * gain;
             }
-            // 只允许偏离原位一小段（手机屏约 ±1/5 宽、±1/10 高），再到不了边缘
-            const maxOffX = Math.max(24, window.innerWidth * 0.2);
-            const maxOffY = Math.max(24, window.innerHeight * 0.1);
-            targetX = Math.min(Math.max(targetX, baseX - maxOffX), baseX + maxOffX);
-            targetY = Math.min(Math.max(targetY, baseY - maxOffY), baseY + maxOffY);
-            targetX = Math.min(Math.max(targetX, 8), Math.max(8, window.innerWidth - size - 8));
-            targetY = Math.min(Math.max(targetY, 8), Math.max(8, window.innerHeight - size - 8));
+            // 限一下最大速度，倾斜再大也不会甩出去
+            const sp = Math.hypot(vx, vy);
+            const maxSp = 60;
+            if (sp > maxSp) { vx = vx / sp * maxSp; vy = vy / sp * maxSp; }
+            targetVelX = vx;
+            targetVelY = vy;
         }
         if (window.DeviceMotionEvent) {
             window.addEventListener('devicemotion', handleMotion);
