@@ -407,6 +407,13 @@
             display: block;
             margin-top: 14px;
         }
+        @media (max-width: 520px) {
+            /* 窄屏底部中间有生命日历按钮，访问徽标挪到左上避开 */
+            #visitBadge {
+                top: 64px !important;
+                bottom: auto !important;
+            }
+        }
         #lifeCalTip {
             position: fixed;
             z-index: 2600;
