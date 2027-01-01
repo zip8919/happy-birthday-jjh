@@ -70,7 +70,7 @@
             top: 0;
             width: 100%;
             height: 100%;
-            transform: scale(1.07);
+            transform: scale(1.12);
             will-change: transform;
         }
 
@@ -547,22 +547,22 @@
         .smoke {
             position: absolute;
             left: 50%;
-            top: -14px;
-            width: 8px;
-            height: 8px;
-            margin-left: -4px;
+            top: -16px;
+            width: 10px;
+            height: 10px;
+            margin-left: -5px;
             border-radius: 50%;
-            background: rgba(225, 225, 235, 0.6);
-            filter: blur(2px);
+            background: rgba(240, 240, 250, 0.8);
+            filter: blur(3px);
             opacity: 0;
             pointer-events: none;
         }
-        .candle.out .flame {
+        .cake.out .candle .flame {
             animation: none;
             opacity: 0;
             transform: scale(0.2) translateY(6px);
         }
-        .candle.out .smoke {
+        .cake.out .candle .smoke {
             animation: smokeUp 1.5s ease-out 0.08s forwards;
         }
         @keyframes flameFlick {
@@ -570,8 +570,8 @@
             to { transform: scale(1.08, 0.94) rotate(3deg); }
         }
         @keyframes smokeUp {
-            0% { opacity: 0.55; transform: translateY(0) scale(0.6); }
-            100% { opacity: 0; transform: translateY(-44px) scale(2.2); }
+            0% { opacity: 0.75; transform: translateY(0) scale(0.6); }
+            100% { opacity: 0; transform: translateY(-52px) scale(2.6); }
         }
         #candleResult {
             display: none;
@@ -894,7 +894,7 @@
             star.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
             // 走过一段距离就在身后落一粒微光，形成拖尾
             trailAcc += Math.hypot(x - trailX, y - trailY);
-            if (trailAcc >= 14) {
+            if (trailAcc >= 6) {
                 trailAcc = 0;
                 trailX = x; trailY = y;
                 if (window.FX) window.FX.trail(x + size / 2, y + size / 2);
@@ -1048,7 +1048,11 @@
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
             if (window.FX) {
-                window.FX.burst(cx, cy, { count: 18, speed: 3.0, coreR: 4, colors: [balloon.style.background, '#ffffff'] });
+                window.FX.burst(cx, cy, {
+                    count: 36, speed: 4.4, coreR: 8,
+                    g: 0.09, rMin: 2.2, rMax: 4.4, lifeMin: 750, lifeMax: 1450,
+                    colors: [balloon.style.background, balloon.style.background, '#ffffff', '#ffe38a']
+                });
             }
             balloon.remove();
             bumpPopCount();
@@ -1461,10 +1465,18 @@
                 p.x += p.vx * f;
                 p.y += p.vy * f;
                 var a = Math.max(0, Math.min(1, p.life / p.max));
-                ctx.globalAlpha = a * (p.a || 1);
+                var rr = Math.max(0.2, p.r * (0.35 + 0.65 * a));
                 ctx.fillStyle = p.c;
+                if (p.glow) {
+                    // 外圈柔光，拖尾在花哨背景上也能看清
+                    ctx.globalAlpha = a * (p.a || 1) * 0.25;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, rr * 2.4, 0, 6.2832);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = a * (p.a || 1);
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, Math.max(0.2, p.r * (0.35 + 0.65 * a)), 0, 6.2832);
+                ctx.arc(p.x, p.y, rr, 0, 6.2832);
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
@@ -1482,6 +1494,11 @@
                 var n = opts.count || 48;
                 var colors = opts.colors || ['#ffd166', '#ff6b9d', '#7bdff2', '#c8a8ff', '#fff3b0', '#8affc1'];
                 var speed = opts.speed || 4.6;
+                var gv = opts.g !== undefined ? opts.g : 0.055;
+                var rMin = opts.rMin || 1.5;
+                var rMax = opts.rMax || 3.6;
+                var lifeMin = opts.lifeMin || 650;
+                var lifeMax = opts.lifeMax || 1350;
                 for (var i = 0; i < n; i++) {
                     var ang = Math.random() * Math.PI * 2;
                     var sp = speed * (0.35 + Math.random() * 0.75);
@@ -1489,51 +1506,64 @@
                         x: x, y: y,
                         vx: Math.cos(ang) * sp,
                         vy: Math.sin(ang) * sp - 0.6,
-                        g: 0.055, drag: 0.975,
-                        life: 650 + Math.random() * 700, max: 1350,
-                        r: 1.5 + Math.random() * 2.1,
+                        g: gv, drag: 0.975,
+                        life: lifeMin + Math.random() * (lifeMax - lifeMin), max: lifeMax,
+                        r: rMin + Math.random() * (rMax - rMin),
                         c: colors[(Math.random() * colors.length) | 0],
                         a: 0.95
                     });
                 }
-                spawn({ x: x, y: y, vx: 0, vy: 0, g: 0, drag: 0.9, life: 130, max: 130, r: opts.coreR || 7, c: '#ffffff', a: 0.6 });
+                spawn({ x: x, y: y, vx: 0, vy: 0, g: 0, drag: 0.9, life: 150, max: 150, r: opts.coreR || 7, c: '#ffffff', a: 0.65 });
             },
             trail: function(x, y, color) {
                 spawn({
-                    x: x + (Math.random() - 0.5) * 10,
-                    y: y + (Math.random() - 0.5) * 10,
-                    vx: (Math.random() - 0.5) * 0.25,
-                    vy: -0.15 - Math.random() * 0.35,
-                    g: 0, drag: 0.985,
-                    life: 700 + Math.random() * 400, max: 1100,
-                    r: 1.2 + Math.random() * 1.6,
-                    c: color || '#ffe38a',
-                    a: 0.8
+                    x: x + (Math.random() - 0.5) * 12,
+                    y: y + (Math.random() - 0.5) * 12,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: -0.1 - Math.random() * 0.4,
+                    g: -0.004, drag: 0.99,
+                    life: 1300 + Math.random() * 900, max: 2200,
+                    r: 3.0 + Math.random() * 2.2,
+                    c: color || '#fff0b8',
+                    a: 1,
+                    glow: true
                 });
             },
             dot: function(x, y) {
                 spawn({
                     x: x, y: y,
-                    vx: (Math.random() - 0.5) * 0.3,
-                    vy: (Math.random() - 0.5) * 0.3 - 0.1,
-                    g: 0.008, drag: 0.97,
-                    life: 420 + Math.random() * 260, max: 680,
-                    r: 1 + Math.random() * 1.4,
-                    c: 'hsl(' + ((Math.random() * 60 + 40) | 0) + ', 100%, ' + ((70 + Math.random() * 20) | 0) + '%)',
-                    a: 0.75
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: (Math.random() - 0.5) * 0.4 - 0.12,
+                    g: 0.004, drag: 0.975,
+                    life: 650 + Math.random() * 350, max: 1000,
+                    r: 2.2 + Math.random() * 2.0,
+                    c: 'hsl(' + ((Math.random() * 60 + 40) | 0) + ', 100%, ' + ((68 + Math.random() * 20) | 0) + '%)',
+                    a: 0.95
                 });
             }
         };
 
-        // 指针星轨：滑动时留下细小光点
+        // 指针星轨：滑动时留下彩色光点（鼠标与触屏都支持）
         var lastMove = 0, lx = 0, ly = 0;
-        window.addEventListener('pointermove', function(e) {
+        function pointerSpawn(x, y) {
             var now = performance.now();
-            if (now - lastMove < 45) return;
-            var dx = e.clientX - lx, dy = e.clientY - ly;
-            if (now - lastMove < 120 && dx * dx + dy * dy < 160) return;
-            lastMove = now; lx = e.clientX; ly = e.clientY;
-            window.FX.dot(e.clientX, e.clientY);
+            if (now - lastMove < 26) return;
+            var dx = x - lx, dy = y - ly;
+            if (now - lastMove < 110 && dx * dx + dy * dy < 49) return;
+            lastMove = now; lx = x; ly = y;
+            window.FX.dot(x, y);
+        }
+        window.addEventListener('pointermove', function(e) {
+            if (e.pointerType === 'touch') return;
+            pointerSpawn(e.clientX, e.clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', function(e) {
+            var t = e.touches && e.touches[0];
+            if (t) pointerSpawn(t.clientX, t.clientY);
+        }, { passive: true });
+        window.addEventListener('touchstart', function(e) {
+            var t = e.touches && e.touches[0];
+            if (t) pointerSpawn(t.clientX, t.clientY);
         }, { passive: true });
     })();
 
@@ -1732,7 +1762,9 @@
                 sub.textContent = '对着手机吹口气，也可以长按蛋糕';
                 return;
             }
-            navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s) {
+            navigator.mediaDevices.getUserMedia({ audio: {
+                echoCancellation: false, noiseSuppression: false, autoGainControl: false
+            } }).then(function(s) {
                 if (!opened) {
                     try { s.getTracks().forEach(function(t) { t.stop(); }); } catch (e) {}
                     return;
@@ -1741,6 +1773,9 @@
                 var AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return;
                 audioCtx = new AC();
+                if (audioCtx.state === 'suspended' && audioCtx.resume) {
+                    try { audioCtx.resume(); } catch (e) {}
+                }
                 var src = audioCtx.createMediaStreamSource(s);
                 var an = audioCtx.createAnalyser();
                 an.fftSize = 1024;
@@ -1756,9 +1791,9 @@
                         sum += v * v;
                     }
                     var rms = Math.sqrt(sum / buf.length);
-                    if (rms > 0.14) {
+                    if (rms > 0.08) {
                         hits++;
-                        if (hits >= 4) blowOut();
+                        if (hits >= 3) blowOut();
                     } else {
                         hits = 0;
                     }
@@ -1885,9 +1920,12 @@
             var rx = tx - bx, ry = ty - by;
             if (Math.abs(rx) < 0.3) rx = 0;
             if (Math.abs(ry) < 0.3) ry = 0;
-            var px = Math.max(-18, Math.min(18, -rx * 1.1));
-            var py = Math.max(-18, Math.min(18, -ry * 1.1));
-            wrap.style.transform = 'scale(1.07) translate3d(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px,0)';
+            // 视差幅度按屏幕比例限制（背景已放大 12%，留出平移余量）
+            var maxX = Math.min(48, window.innerWidth * 0.045);
+            var maxY = Math.min(48, window.innerHeight * 0.045);
+            var px = Math.max(-maxX, Math.min(maxX, -rx * 2.6));
+            var py = Math.max(-maxY, Math.min(maxY, -ry * 2.6));
+            wrap.style.transform = 'scale(1.12) translate3d(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px,0)';
         });
     })();
     </script>
