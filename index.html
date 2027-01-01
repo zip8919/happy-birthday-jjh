@@ -624,6 +624,30 @@
             }
         }
     </style>
+<script>
+// 预览/测试用：带上 ?t=2027-01-01T23:59:52%2B08:00 时，页面时钟从该时刻开始走
+(function() {
+    try {
+        var m = window.location.search.match(/[?&]t=([^&]+)/);
+        if (!m) return;
+        var target = new Date(decodeURIComponent(m[1])).getTime();
+        if (isNaN(target)) return;
+        var offset = target - Date.now();
+        var RealDate = Date;
+        function FakeDate(a, b, c, d, e, f, g) {
+            if (!(this instanceof FakeDate)) return new RealDate(RealDate.now() + offset).toString();
+            if (arguments.length === 0) return new RealDate(RealDate.now() + offset);
+            if (arguments.length === 1) return new RealDate(a);
+            return new RealDate(a, b === undefined ? 1 : b, c === undefined ? 1 : c, d || 0, e || 0, f || 0, g || 0);
+        }
+        FakeDate.prototype = RealDate.prototype;
+        FakeDate.now = function() { return RealDate.now() + offset; };
+        FakeDate.parse = RealDate.parse;
+        FakeDate.UTC = RealDate.UTC;
+        window.Date = FakeDate;
+    } catch (e) {}
+})();
+</script>
 </head>
 <body>
     <!-- 加载提示蒙层 -->
