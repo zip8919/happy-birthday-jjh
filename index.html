@@ -721,11 +721,27 @@
         balloon.style.boxShadow = '0 8px 24px rgba(0,0,0,0.10), 0 0 18px 2px rgba(255,255,255,0.18) inset';
         balloon.style.zIndex = 999;
         balloon.style.opacity = '0.88';
-        balloon.style.pointerEvents = 'none';
+        balloon.style.pointerEvents = 'auto';
+        balloon.style.cursor = 'pointer';
         balloon.style.transition = 'transform 0.2s';
         balloon.innerHTML = '<div style="width:6px;height:22px;background:#bbb;margin:0 auto;margin-top:54px;border-radius:3px;"></div>'+
             '<div style="position:absolute;left:10px;top:10px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.25);"></div>';
         document.getElementById('balloonArea').appendChild(balloon);
+        // 点一下戳破：原地炸一小簇彩色碎屑，并累计数量
+        let popped = false;
+        balloon.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (popped) return;
+            popped = true;
+            const rect = balloon.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            if (window.FX) {
+                window.FX.burst(cx, cy, { count: 18, speed: 3.0, coreR: 4, colors: [balloon.style.background, '#ffffff'] });
+            }
+            balloon.remove();
+            bumpPopCount();
+        });
         // 动画
         const duration = 3400+Math.random()*1200;
         balloon.animate([
@@ -737,6 +753,22 @@
             fill: 'forwards'
         });
         setTimeout(()=>balloon.remove(), duration+400);
+    }
+
+    // 气球戳破计数
+    let popCount = 0;
+    function bumpPopCount() {
+        popCount++;
+        let el = document.getElementById('popCounter');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'popCounter';
+            el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:1000;padding:5px 12px;border-radius:14px;' +
+                'background:rgba(255,255,255,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);' +
+                'font-size:12px;color:#4a3f7a;box-shadow:0 2px 8px rgba(0,0,0,0.08);pointer-events:none;';
+            document.body.appendChild(el);
+        }
+        el.textContent = '已戳破 ' + popCount + ' 个气球';
     }
 
     function createConfettiTop() {
@@ -968,6 +1000,9 @@
                 } else {
                     easterEggStarted = false;
                     document.getElementById('balloonArea').innerHTML = '';
+                    const pc = document.getElementById('popCounter');
+                    if (pc) pc.remove();
+                    popCount = 0;
                     document.getElementById('musicBtn').style.display = 'none';
                     music.pause();
                     musicPlaying = false;
