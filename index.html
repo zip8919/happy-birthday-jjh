@@ -262,6 +262,65 @@
             animation: fadeIn 1s ease forwards;
         }
         
+        /* 生日前最后 10 秒的心跳倒计时 */
+        #finalCountdown {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1500;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            background: rgba(30, 18, 70, 0.35);
+        }
+        .final-num {
+            font-family: 'Playfair Display', 'Noto Sans SC', cursive;
+            font-size: 24vmin;
+            line-height: 1;
+            color: #fff;
+            text-shadow: 0 0 28px rgba(255, 214, 120, 0.95), 0 0 70px rgba(255, 120, 180, 0.6);
+            animation: finalBeat 1s ease-in-out infinite;
+        }
+        .final-tip {
+            margin-top: 18px;
+            font-size: 18px;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.92);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+        @keyframes finalBeat {
+            0%, 100% { transform: scale(1); }
+            12% { transform: scale(1.12); }
+            26% { transform: scale(1); }
+            38% { transform: scale(1.06); }
+            52% { transform: scale(1); }
+        }
+        body.final-mode #mainContent {
+            opacity: 0.12;
+            transition: opacity 0.4s ease;
+        }
+        /* 零点瞬间的白闪 */
+        body.zero-flash::after {
+            content: '';
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #fff;
+            z-index: 2900;
+            pointer-events: none;
+            animation: zeroFlash 0.7s ease-out forwards;
+        }
+        @keyframes zeroFlash {
+            0% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+
         /* 响应式调整 */
         @media (max-width: 480px) {
             .card {
@@ -324,6 +383,12 @@
     <div class="bg-overlay"></div>
     </div>
     
+    <!-- 生日前最后 10 秒的心跳倒计时 -->
+    <div id="finalCountdown">
+        <div class="final-num" id="finalNum">10</div>
+        <div class="final-tip">生日就要到了</div>
+    </div>
+
     <div class="container" id="mainContent" style="display:none;">
         <div class="card fade-in">
             <h1><i class="fas fa-birthday-cake"></i> 生日倒计时</h1>
@@ -832,6 +897,33 @@
             setTimeout(showMainContent, 3000);
             // 倒计时与动画初始化
             let easterEggStarted = false;
+            let nextDelay = 1000;
+            let sawFinalPhase = false;
+            let lastFinalNum = -1;
+            function showFinalCountdown(n) {
+                const box = document.getElementById('finalCountdown');
+                if (box.style.display !== 'flex') {
+                    box.style.display = 'flex';
+                    document.body.classList.add('final-mode');
+                }
+                if (n !== lastFinalNum) {
+                    lastFinalNum = n;
+                    const num = document.getElementById('finalNum');
+                    num.textContent = n;
+                    // 每次换数字重新起一下心跳，节拍更明显
+                    num.style.animation = 'none';
+                    void num.offsetWidth;
+                    num.style.animation = '';
+                }
+            }
+            function hideFinalCountdown() {
+                lastFinalNum = -1;
+                const box = document.getElementById('finalCountdown');
+                if (box.style.display !== 'none') {
+                    box.style.display = 'none';
+                    document.body.classList.remove('final-mode');
+                }
+            }
             function updateCountdown() {
                 const now = new Date();
                 const birthDate = parseBirthday(config.birthday);
@@ -839,8 +931,18 @@
                     if (!easterEggStarted) {
                         easterEggStarted = true;
                         launchBirthdayEasterEgg();
+                        if (sawFinalPhase) {
+                            // 正好跨过零点：白闪一下，再显示生日页
+                            document.body.classList.remove('zero-flash');
+                            void document.body.offsetWidth;
+                            document.body.classList.add('zero-flash');
+                            setTimeout(function() { document.body.classList.remove('zero-flash'); }, 800);
+                        }
                     }
+                    hideFinalCountdown();
+                    nextDelay = 1000;
                 } else {
+                    easterEggStarted = false;
                     document.getElementById('balloonArea').innerHTML = '';
                     document.getElementById('musicBtn').style.display = 'none';
                     music.pause();
@@ -857,9 +959,19 @@
                 }
                 const timeDiff = nextBirthday - now;
                 if (isBirthdayToday(now, birthDate)) {
+                    nextDelay = 1000;
                     showBirthdayMessage(urlAge ? urlAge : getAge(config.birthday, now));
                     document.querySelector('.card').style.display = 'none';
                     return;
+                }
+                // 生日前最后 10 秒：放大数字心跳倒计时，每 100ms 刷新一次
+                if (timeDiff > 0 && timeDiff <= 10000) {
+                    nextDelay = 100;
+                    sawFinalPhase = true;
+                    showFinalCountdown(Math.max(1, Math.ceil(timeDiff / 1000)));
+                } else {
+                    nextDelay = 1000;
+                    hideFinalCountdown();
                 }
                 const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
                 const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -919,8 +1031,10 @@
                 const randomText = blessings[Math.floor(Math.random() * blessings.length)];
                 document.getElementById('random-blessing').innerHTML = `祝福 <span id="current-age">${age}</span> 岁生日快乐！<br>${randomText}`;
             }
-            updateCountdown();
-            setInterval(updateCountdown, 1000);
+            (function tick() {
+                updateCountdown();
+                setTimeout(tick, nextDelay);
+            })();
             // 许愿弹窗、星星等交互由 DOMContentLoaded 里的 checkWishModal 处理
             checkWishModal();
         }
